@@ -14,9 +14,12 @@ $Global:Sandbox_Icon = "$env:ProgramData\Run_in_Sandbox\sandbox.ico"
 $Global:XML_Config = "$Global:Run_in_Sandbox_Folder\Sandbox_Config.xml"
 
 # GitHub repository used for installs and updates - set by Install_Run-in-Sandbox.ps1
-# (-RepoOwner/-RepoName or version.json), upstream otherwise
-if (-not $Global:Repo_Owner) { $Global:Repo_Owner = "Joly0" }
-if (-not $Global:Repo_Name) { $Global:Repo_Name = "Run-in-Sandbox" }
+# (-RepoOwner/-RepoName or version.json), this repository otherwise. Keep in sync with
+# $DefaultRepoOwner/$DefaultRepoName in Install_Run-in-Sandbox.ps1, which runs before the modules
+$Global:Default_Repo_Owner = "dmatrix68-boop"
+$Global:Default_Repo_Name = "Run-in-Sandbox"
+if (-not $Global:Repo_Owner) { $Global:Repo_Owner = $Global:Default_Repo_Owner }
+if (-not $Global:Repo_Name) { $Global:Repo_Name = $Global:Default_Repo_Name }
 
 # Logging variables
 $Global:TEMP_Folder = $env:temp
@@ -134,9 +137,9 @@ function Invoke-AsAdmin {
     if ($EffectiveBranch) {
         $argsList += @("-Branch", $EffectiveBranch)
     }
-    # Only forwarded for non-default repositories - installers without these
-    # parameters (older upstream versions) would otherwise fail to start
-    if ($Global:Repo_Owner -ne "Joly0" -or $Global:Repo_Name -ne "Run-in-Sandbox") {
+    # Only forwarded for non-default repositories - an installer of another repository
+    # might not know these parameters at all and would then fail to start
+    if ($Global:Repo_Owner -ne $Global:Default_Repo_Owner -or $Global:Repo_Name -ne $Global:Default_Repo_Name) {
         $argsList += @("-RepoOwner", $Global:Repo_Owner, "-RepoName", $Global:Repo_Name)
     }
     # Forward the pre-elevation user SID so the elevated process targets the

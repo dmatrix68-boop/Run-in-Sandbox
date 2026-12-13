@@ -2,7 +2,12 @@
 ###### *[View the full blog post here](https://www.systanddeploy.com/2023/06/runinsandbox-quick-way-to-runextract.html)*
 
 #### Original Author & creator: Damien VAN ROBAEYS
-#### Rewritten and maintained now by: Joly0
+#### Rewritten by: Joly0
+#### This fork is maintained by: dmatrix68-boop
+
+This repository is a fork of [Joly0/Run-in-Sandbox](https://github.com/Joly0/Run-in-Sandbox) and
+installs and updates from itself. To use the upstream project instead, add `-RepoOwner Joly0` to
+the install command below; the choice is remembered for later updates.
 
 This allows you to do the below things in Windows Sandbox **just from a right-click** by adding context menus:
 - Run PS1 as user or system in Sandbox
@@ -33,12 +38,12 @@ All the steps need to be executed from the Host, not inside the Sandbox
 
 #### **Install from master branch (stable):**
 ```powershell
-irm https://raw.githubusercontent.com/Joly0/Run-in-Sandbox/master/Install_Run-in-Sandbox.ps1 | iex
+irm https://raw.githubusercontent.com/dmatrix68-boop/Run-in-Sandbox/master/Install_Run-in-Sandbox.ps1 | iex
 ```
 
 #### **Install from a specific branch (e.g., dev):**
 ```powershell
-iex "& { $(irm https://raw.githubusercontent.com/Joly0/Run-in-Sandbox/master/Install_Run-in-Sandbox.ps1) } -Branch dev"
+iex "& { $(irm https://raw.githubusercontent.com/dmatrix68-boop/Run-in-Sandbox/master/Install_Run-in-Sandbox.ps1) } -Branch dev"
 ```
 
 Replace `dev` with your desired branch name (e.g., `beta`, `test`, etc.)
@@ -51,19 +56,19 @@ The installer supports the following optional parameters:
 | `-Branch <name>` | Install from a specific branch (default: `master`, or your currently installed branch for updates) |
 | `-DeepClean` | Performs a deep-clean of legacy registry entries before installation. Removes old context menu entries (takes 5-10 minutes) |
 | `-NoCheckpoint` | Skips creation of a system restore point during installation |
-| `-RepoOwner <name>` | Install from another GitHub owner, e.g. a fork (default: `Joly0`, or the owner of your current installation for updates) |
+| `-RepoOwner <name>` | Install from another GitHub owner, e.g. the upstream project (default: `dmatrix68-boop`, or the owner of your current installation for updates) |
 | `-RepoName <name>` | Install from another repository name (default: `Run-in-Sandbox`, or the repository of your current installation for updates) |
 
 **Examples:**
 ```powershell
 # Install from dev branch with deep-clean
-iex "& { $(irm https://raw.githubusercontent.com/Joly0/Run-in-Sandbox/master/Install_Run-in-Sandbox.ps1) } -Branch dev -DeepClean"
+iex "& { $(irm https://raw.githubusercontent.com/dmatrix68-boop/Run-in-Sandbox/master/Install_Run-in-Sandbox.ps1) } -Branch dev -DeepClean"
 
 # Install without creating a restore point
-iex "& { $(irm https://raw.githubusercontent.com/Joly0/Run-in-Sandbox/master/Install_Run-in-Sandbox.ps1) } -NoCheckpoint"
+iex "& { $(irm https://raw.githubusercontent.com/dmatrix68-boop/Run-in-Sandbox/master/Install_Run-in-Sandbox.ps1) } -NoCheckpoint"
 
 # Combine multiple parameters
-iex "& { $(irm https://raw.githubusercontent.com/Joly0/Run-in-Sandbox/master/Install_Run-in-Sandbox.ps1) } -Branch dev -DeepClean -NoCheckpoint"
+iex "& { $(irm https://raw.githubusercontent.com/dmatrix68-boop/Run-in-Sandbox/master/Install_Run-in-Sandbox.ps1) } -Branch dev -DeepClean -NoCheckpoint"
 
 # Install from a fork (later updates stay on that fork)
 iex "& { $(irm https://raw.githubusercontent.com/<owner>/Run-in-Sandbox/master/Install_Run-in-Sandbox.ps1) } -RepoOwner <owner>"
@@ -166,4 +171,4 @@ automatically.
 
 ## Star History
 
-[![Star History Chart](https://api.star-history.com/svg?repos=Joly0/Run-in-Sandbox&type=Date)](https://www.star-history.com/#Joly0/Run-in-Sandbox&Date)
+[![Star History Chart](https://api.star-history.com/svg?repos=dmatrix68-boop/Run-in-Sandbox&type=Date)](https://www.star-history.com/#dmatrix68-boop/Run-in-Sandbox&Date)
