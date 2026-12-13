@@ -38,6 +38,20 @@ function New-WSB {
     $Sandbox_MemoryInMB = $my_xml.Configuration.MemoryInMB
     # Semicolon separated list of extra host folders, see Sandbox_Config.xml
     $Configured_HostFolders = $my_xml.Configuration.HostFolders
+
+    # Sandbox settings handed over in HostTools.json (e.g. by wsb-generator) replace those of
+    # Sandbox_Config.xml for as long as the file carries them. A setting the file leaves out
+    # keeps the value of Sandbox_Config.xml
+    $SandboxDefault = Get-SandboxDefault
+    if ($SandboxDefault.Contains("VGpu")) { $Sandbox_VGpu = $SandboxDefault.VGpu }
+    if ($SandboxDefault.Contains("Networking")) { $Sandbox_Networking = $SandboxDefault.Networking }
+    if ($SandboxDefault.Contains("AudioInput")) { $Sandbox_AudioInput = $SandboxDefault.AudioInput }
+    if ($SandboxDefault.Contains("VideoInput")) { $Sandbox_VideoInput = $SandboxDefault.VideoInput }
+    if ($SandboxDefault.Contains("ProtectedClient")) { $Sandbox_ProtectedClient = $SandboxDefault.ProtectedClient }
+    if ($SandboxDefault.Contains("PrinterRedirection")) { $Sandbox_PrinterRedirection = $SandboxDefault.PrinterRedirection }
+    if ($SandboxDefault.Contains("ClipboardRedirection")) { $Sandbox_ClipboardRedirection = $SandboxDefault.ClipboardRedirection }
+    if ($SandboxDefault.Contains("MemoryInMB")) { $Sandbox_MemoryInMB = $SandboxDefault.MemoryInMB }
+    if ($SandboxDefault.Contains("MappedFolders")) { $AdditionalMappedFolders += $SandboxDefault.MappedFolders }
     
     # Give the sandbox an editor. Notepad++ from the host is preferred and only mounted
     # read only, like the host installation of 7-Zip (01-Copy-Notepad.ps1 registers it).
@@ -185,8 +199,9 @@ function New-WSB {
         }
 
         Add-Content -LiteralPath $Sandbox_File_Path -Value "        <MappedFolder>"
-        Add-Content -LiteralPath $Sandbox_File_Path -Value "            <HostFolder>$MappedFolder_Host</HostFolder>"
-        Add-Content -LiteralPath $Sandbox_File_Path -Value "            <SandboxFolder>$MappedFolder_Sandbox</SandboxFolder>"
+        # Folders handed over in HostTools.json may contain "&" (e.g. "D:\Tools & Setups")
+        Add-Content -LiteralPath $Sandbox_File_Path -Value "            <HostFolder>$([System.Security.SecurityElement]::Escape($MappedFolder_Host))</HostFolder>"
+        Add-Content -LiteralPath $Sandbox_File_Path -Value "            <SandboxFolder>$([System.Security.SecurityElement]::Escape($MappedFolder_Sandbox))</SandboxFolder>"
         Add-Content -LiteralPath $Sandbox_File_Path -Value "            <ReadOnly>$($MappedFolder.ReadOnly)</ReadOnly>"
         Add-Content -LiteralPath $Sandbox_File_Path -Value "        </MappedFolder>"
     }
@@ -244,8 +259,9 @@ function Get-HostTool {
         return @()
     }
 
-    # A bare array is accepted as well, so a hand written list stays short
-    $Tools = if ($null -ne $Parsed.tools) { @($Parsed.tools) } else { @($Parsed) }
+    # A bare array is accepted as well, so a hand written list stays short. A file with only
+    # sandbox settings carries "tools": [] or no "tools" at all
+    $Tools = if (Test-HostToolsWrapper $Parsed) { @($Parsed.tools | Where-Object { $null -ne $_ }) } else { @($Parsed) }
 
     $Result = @()
     foreach ($Tool in $Tools) {
@@ -278,6 +294,146 @@ function Get-HostTool {
 
     if ($Result.Count -gt 0) {
         Write-LogMessage -Message_Type "INFO" -Message "Host tools from `"$HostToolsFile`": $(($Result | ForEach-Object { $_.name }) -join ', ')"
+    }
+
+    return $Result
+}
+
+# True if the parsed HostTools.json is the { "version", "tools", "sandbox" } object and not a
+# bare array of tools. "tools": [] must count as well, an empty array is $null-like in PowerShell
+function Test-HostToolsWrapper {
+    param($Parsed)
+    if ($null -eq $Parsed -or $Parsed -is [array]) {
+        return $false
+    }
+    $Names = @($Parsed.PSObject.Properties | ForEach-Object { $_.Name })
+    return ($Names -contains "tools") -or ($Names -contains "sandbox") -or ($Names -contains "version")
+}
+
+# Reads the optional "sandbox" section of HostTools.json and returns the settings it hands over.
+#
+# A tool like https://github.com/dmatrix68-boop/wsb-generator puts the settings of a sandbox
+# into the file, next to the tools:
+#
+#   "sandbox": {
+#     "vGpu": "Enable", "networking": "Default", "memoryInMB": 8192,
+#     "audioInput": "Disable", "videoInput": "Disable", "protectedClient": "Default",
+#     "printerRedirection": "Disable", "clipboardRedirection": "Enable",
+#     "mappedFolders": [ { "hostFolder": "D:\\Setups", "sandboxFolder": "C:\\Setups", "readOnly": true } ]
+#   }
+#
+# Every key that is present replaces the value of Sandbox_Config.xml, until the file is replaced
+# or the section is removed. A missing key keeps Sandbox_Config.xml. "memoryInMB": null or ""
+# means "no limit set", Windows Sandbox then picks the memory itself. Invalid values are
+# skipped with a warning, so a typo never keeps the sandbox from starting.
+#
+# The result is an ordered hashtable with the keys VGpu, Networking, AudioInput, VideoInput,
+# ProtectedClient, PrinterRedirection, ClipboardRedirection, MemoryInMB and MappedFolders - only
+# those the file sets.
+function Get-SandboxDefault {
+    [OutputType([System.Collections.Specialized.OrderedDictionary])]
+    param(
+        [string]$HostToolsFile = "$env:ProgramData\Run_in_Sandbox\HostTools.json"
+    )
+
+    $Result = [ordered]@{}
+    if (-not (Test-Path -LiteralPath $HostToolsFile)) {
+        return $Result
+    }
+
+    try {
+        $Content = Get-Content -LiteralPath $HostToolsFile -Raw -ErrorAction Stop
+        if ( [string]::IsNullOrWhiteSpace($Content) ) {
+            return $Result
+        }
+        $Parsed = $Content | ConvertFrom-Json -ErrorAction Stop
+    } catch {
+        # Get-HostTool already logs that the file is unreadable
+        return $Result
+    }
+
+    if (-not (Test-HostToolsWrapper $Parsed)) {
+        return $Result
+    }
+    $Section = $Parsed.sandbox
+    if ($null -eq $Section) {
+        return $Result
+    }
+    $Present = @($Section.PSObject.Properties | ForEach-Object { $_.Name })
+
+    # Switches: Enable, Disable or Default, compared without case and written the way
+    # Windows Sandbox documents them
+    $Switches = [ordered]@{
+        vGpu                 = "VGpu"
+        networking           = "Networking"
+        audioInput           = "AudioInput"
+        videoInput           = "VideoInput"
+        protectedClient      = "ProtectedClient"
+        printerRedirection   = "PrinterRedirection"
+        clipboardRedirection = "ClipboardRedirection"
+    }
+    foreach ($Key in $Switches.Keys) {
+        $Name = $Present | Where-Object { $_ -eq $Key } | Select-Object -First 1
+        if (-not $Name) {
+            continue
+        }
+        $Value = "$($Section.$Name)".Trim()
+        $Valid = @("Enable", "Disable", "Default") | Where-Object { $_ -eq $Value } | Select-Object -First 1
+        if ($Valid) {
+            $Result[$Switches[$Key]] = $Valid
+        } else {
+            Write-LogMessage -Message_Type "WARNING" -Message "HostTools.json: sandbox.$Key `"$Value`" is not Enable, Disable or Default and is ignored"
+        }
+    }
+
+    $Name = $Present | Where-Object { $_ -eq "memoryInMB" } | Select-Object -First 1
+    if ($Name) {
+        $Value = "$($Section.$Name)".Trim()
+        if ($Value -eq "") {
+            $Result["MemoryInMB"] = ""
+        } elseif ($Value -match '^\d+$' -and [int64]$Value -gt 0) {
+            $Result["MemoryInMB"] = "$([int64]$Value)"
+        } else {
+            Write-LogMessage -Message_Type "WARNING" -Message "HostTools.json: sandbox.memoryInMB `"$Value`" is not a number of megabytes and is ignored"
+        }
+    }
+
+    $Name = $Present | Where-Object { $_ -eq "mappedFolders" } | Select-Object -First 1
+    if ($Name) {
+        $Folders = @()
+        foreach ($Folder in @($Section.$Name)) {
+            if ($null -eq $Folder) {
+                continue
+            }
+            $HostFolder = "$($Folder.hostFolder)".Trim().TrimEnd("\")
+            if ( [string]::IsNullOrEmpty($HostFolder) ) {
+                Write-LogMessage -Message_Type "WARNING" -Message "HostTools.json: a mapped folder without hostFolder is skipped"
+                continue
+            }
+            # Without a sandbox path Windows Sandbox puts the folder on the desktop. It is spelled
+            # out here so that the check for duplicate sandbox folders in New-WSB sees it
+            $SandboxFolder = "$($Folder.sandboxFolder)".Trim().TrimEnd("\")
+            if ( [string]::IsNullOrEmpty($SandboxFolder) ) {
+                $SandboxFolder = "C:\Users\WDAGUtilityAccount\Desktop\" + (Split-Path -Path $HostFolder -Leaf)
+            }
+            # Read only unless the file says false - a writable mapping has to be asked for
+            $ReadOnly = if ("$($Folder.readOnly)" -eq "False") { "false" } else { "true" }
+            $Folders += @{
+                HostFolder    = $HostFolder
+                SandboxFolder = $SandboxFolder
+                ReadOnly      = $ReadOnly
+            }
+        }
+        $Result["MappedFolders"] = $Folders
+    }
+
+    if ($Result.Count -gt 0) {
+        $Summary = foreach ($Key in $Result.Keys) {
+            if ($Key -eq "MappedFolders") { "MappedFolders=$(@($Result[$Key]).Count)" }
+            elseif ($Key -eq "MemoryInMB" -and $Result[$Key] -eq "") { "MemoryInMB=(Windows default)" }
+            else { "$Key=$($Result[$Key])" }
+        }
+        Write-LogMessage -Message_Type "INFO" -Message "Sandbox settings from `"$HostToolsFile`" replace Sandbox_Config.xml: $($Summary -join ', ')"
     }
 
     return $Result
@@ -365,5 +521,7 @@ Export-ModuleMember -Function @(
     'Find-HostNotepadPlusPlus',
     'Find-HostDotNet',
     'Get-HostTool',
+    'Get-SandboxDefault',
+    'Test-HostToolsWrapper',
     'Remove-Leftovers'
 )

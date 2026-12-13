@@ -191,7 +191,12 @@ $hostToolsFile = "C:\Run_in_Sandbox\HostTools.json"
 if (Test-Path -LiteralPath $hostToolsFile) {
     try {
         $parsed = Get-Content -LiteralPath $hostToolsFile -Raw -ErrorAction Stop | ConvertFrom-Json -ErrorAction Stop
-        $tools = if ($null -ne $parsed.tools) { @($parsed.tools) } else { @($parsed) }
+        # The { "version", "tools", "sandbox" } object or a bare array of tools. "tools": [] is
+        # $null-like in PowerShell, so the property names decide - otherwise a file with only
+        # sandbox settings would be taken for a single tool
+        $isWrapper = ($null -ne $parsed) -and ($parsed -isnot [array]) -and
+            (@($parsed.PSObject.Properties | ForEach-Object { $_.Name }) | Where-Object { $_ -in @("tools", "sandbox", "version") })
+        $tools = if ($isWrapper) { @($parsed.tools | Where-Object { $null -ne $_ }) } else { @($parsed) }
     } catch {
         Write-Warning "[Setup-HostTools] $hostToolsFile could not be read: $($_.Exception.Message)"
         $tools = @()

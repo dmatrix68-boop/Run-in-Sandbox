@@ -176,6 +176,49 @@ not for programs that write into their own installation folder, because the mapp
 Every mapped folder is a hole in the isolation: the sandbox can read those files. Keep it to tool
 folders and never map data or credential folders.
 
+## Sandbox settings handed over by wsb-generator
+
+`HostTools.json` can also carry the settings of the sandbox itself - memory, vGPU, networking,
+clipboard, printers, microphone/webcam and extra shared folders. As long as the file carries them,
+they replace the values of `Sandbox_Config.xml` for every sandbox started from the context menu:
+
+```json
+{
+  "version": 1,
+  "tools": [],
+  "sandbox": {
+    "vGpu": "Enable",
+    "networking": "Default",
+    "memoryInMB": 8192,
+    "audioInput": "Disable",
+    "videoInput": "Disable",
+    "protectedClient": "Default",
+    "printerRedirection": "Disable",
+    "clipboardRedirection": "Enable",
+    "mappedFolders": [
+      { "hostFolder": "D:\\Setups", "sandboxFolder": "C:\\Setups", "readOnly": true }
+    ]
+  }
+}
+```
+
+| Field | Meaning |
+|---|---|
+| `vGpu`, `networking`, `audioInput`, `videoInput`, `protectedClient`, `printerRedirection`, `clipboardRedirection` | `Enable`, `Disable` or `Default` (Windows decides) |
+| `memoryInMB` | Memory of the sandbox in MB. `null` or `""` sets no limit, Windows Sandbox picks it |
+| `mappedFolders` | Extra host folders. Without `sandboxFolder` a folder lands on the desktop of the sandbox; without `"readOnly": false` it is read only |
+
+Every key that is present wins, every key that is left out keeps its value from
+`Sandbox_Config.xml`. To go back to `Sandbox_Config.xml`, remove the `sandbox` section (or the
+whole file); a new file replaces the previous settings. Invalid values and folders that do not
+exist on the host are skipped with a warning in `%TEMP%\RunInSandbox.log`, which also lists the
+settings that were taken from the file.
+
+[wsb-generator](https://github.com/dmatrix68-boop/wsb-generator) writes this section when you
+export for Run-in-Sandbox. Windows Sandbox has no setting for the number of processors, so there
+is none here either. The logon command is not taken over: Run-in-Sandbox needs it for the file
+you right-clicked.
+
 ## Running with AppLocker / security baselines
 
 If you are running a hardened Windows install (for example the [OpenIntuneBaseline](https://github.com/SkipToTheEndpoint/OpenIntuneBaseline) or any other configuration that ships AppLocker script rules), Run-in-Sandbox will run into two related problems:

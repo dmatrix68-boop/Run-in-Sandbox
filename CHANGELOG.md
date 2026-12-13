@@ -4,6 +4,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 2026-12-13 (6)
+### Added
+- `HostTools.json` can carry the settings of the sandbox in a `sandbox` section: `vGpu`, `networking`, `memoryInMB`, `audioInput`, `videoInput`, `protectedClient`, `printerRedirection`, `clipboardRedirection` and extra `mappedFolders`. While the file carries them they replace the values of `Sandbox_Config.xml` (`Get-SandboxDefault` in `WSB.psm1`); keys that are left out keep `Sandbox_Config.xml`. wsb-generator writes this section with its export, so the settings chosen there become the default for the context menu
+### Fixed
+- A `HostTools.json` with `"tools": []` was taken for a single tool without paths and logged a warning, on the host and inside the sandbox. The `version`/`tools`/`sandbox` object is now recognised by its property names
+- Host and sandbox paths of additional mapped folders are XML escaped in the .wsb, so a folder like `D:\Tools & Setups` no longer breaks the start
+
 ## 2026-12-13 (5)
 ### Fixed
 - The installer no longer pauses for minutes after the disk space check: `Test-ForSandbox` asks WMI (`Win32_OptionalFeature`) for the Windows Sandbox feature, which takes about a second. Before, `Get-WindowsOptionalFeature -Online` listed every Windows feature through DISM, which took over two minutes on some systems and then failed anyway. DISM stays as fallback, now only for this one feature and with a hint that it can take a while
