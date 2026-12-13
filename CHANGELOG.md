@@ -14,6 +14,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `$null` is on the left side of the comparison in the orchestrator now (`$null -ne $rc`), the only finding of that rule in the repository
 
 ## 2026-12-13
+### Added
+- The host .NET installation (5+) is now mounted read only to `C:\Program Files\dotnet` in the sandbox, found via `%ProgramFiles%`, `DOTNET_ROOT`, the installer registry key or `PATH`. The new startup script `05-Setup-HostTools.ps1` sets `DOTNET_ROOT` and `PATH` inside the sandbox, so `dotnet` just works there
+- New setting `HostFolders` in `Sandbox_Config.xml`: a semicolon separated list of extra host folders that are mounted read only as `C:\HostTools\<folder name>` and put on `PATH` (plus their `bin`/`cmd` subfolder), e.g. for Git or Node.js
+- The orchestrator re-reads `PATH` and the `DOTNET_*` variables before it runs the actual command, so the command sees the tools the startup scripts published
+### Changed
+- Mapped folders are now checked before they end up in the .wsb file: a host folder that does not exist is skipped (it would otherwise prevent the sandbox from starting) and a sandbox folder is never mapped twice
+- `Unblock-File` is no longer run over read-only mappings - it would change files on the host, and walking a folder like the .NET installation recursively took minutes for nothing
 ### Fixed
 - Fixed installing MSIX packages in the sandbox: the command used `Add-AppPackage -LiteralPath`, but that cmdlet only knows `-Path`, so the installation failed with a parameter binding error and nothing happened inside the sandbox
 

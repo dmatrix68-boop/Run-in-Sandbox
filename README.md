@@ -91,6 +91,39 @@ This method allows you to use the parameters "-NoCheckpoint" to skip creation of
 - Run Add_Structure.ps1 **with admin rights**
 <br/>
 
+## Tools of the host inside the sandbox
+
+Windows Sandbox always starts from a clean image, so nothing you installed on the host is in
+there. Instead of installing tools in every session, Run-in-Sandbox mounts folders of the host
+**read only** into the sandbox - the sandbox can use them, but never write back to the host.
+
+Mapped automatically when they are found on the host:
+
+| Tool | Appears in the sandbox as |
+|---|---|
+| Notepad++ | `C:\Program Files\Notepad++` (registered as editor, also for .txt) |
+| .NET (5+) | `C:\Program Files\dotnet` (`DOTNET_ROOT` and `PATH` are set) |
+| 7-Zip | `C:\Program Files\7-Zip` (only for the 7z/ISO context menus) |
+
+Additional folders can be added in `Sandbox_Config.xml`, semicolon separated:
+
+```xml
+<HostFolders>C:\Program Files\Git;C:\Program Files\nodejs</HostFolders>
+```
+
+Each of them shows up as `C:\HostTools\<folder name>` and is put on `PATH` (including a `bin`
+or `cmd` subfolder, as used by Git). A folder that does not exist on the host is skipped - a
+missing host folder would otherwise keep the sandbox from starting at all.
+
+This works for tools that just need their folder: .NET, Git, Node.js, Python, the JDK, ffmpeg,
+Sysinternals, VS Code. It does **not** work for anything that needs more than files - services
+or drivers (Docker, VPN clients, antivirus), COM/GAC registration (Office), Store/MSIX apps - and
+not for programs that write into their own installation folder, because the mapping is read only.
+.NET Framework 4.x is part of Windows itself and is already in the sandbox.
+
+Every mapped folder is a hole in the isolation: the sandbox can read those files. Keep it to tool
+folders and never map data or credential folders.
+
 ## Running with AppLocker / security baselines
 
 If you are running a hardened Windows install (for example the [OpenIntuneBaseline](https://github.com/SkipToTheEndpoint/OpenIntuneBaseline) or any other configuration that ships AppLocker script rules), Run-in-Sandbox will run into two related problems:
