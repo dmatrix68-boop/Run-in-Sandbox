@@ -1,5 +1,5 @@
 {
-  "_comment": "Copy this file to C:\\ProgramData\\Run_in_Sandbox\\HostTools.json and keep only the entries you want. Every folder listed here is mounted READ ONLY into the sandbox. Notepad++, .NET and 7-Zip of the host are found automatically and do not belong in here. The format matches the scan of https://github.com/dmatrix68-boop/wsb-generator, so its export can be used directly.",
+  "_comment": "Copy this file to C:\\ProgramData\\Run_in_Sandbox\\HostTools.json and keep only the entries you want. Every folder listed here is mounted READ ONLY into the sandbox. Notepad++, .NET and 7-Zip of the host are found automatically and do not belong in here. The format matches the scan of https://github.com/dmatrix68-boop/wsb-generator, so its export can be used directly. \"exe\" is the program that gets a desktop shortcut in the sandbox - leave it empty for command line tools, or set \"shortcut\": false.",
   "version": 1,
   "tools": [
     {
@@ -8,7 +8,7 @@
       "sandboxPath": "C:\\Program Files\\Go",
       "pathDirs": ["bin"],
       "env": { "GOROOT": "{SB}" },
-      "exe": "bin\\go.exe",
+      "exe": "",
       "register": ""
     },
     {
@@ -17,7 +17,7 @@
       "sandboxPath": "C:\\Program Files\\Java\\jdk",
       "pathDirs": ["bin"],
       "env": { "JAVA_HOME": "{SB}" },
-      "exe": "bin\\java.exe",
+      "exe": "",
       "register": ""
     },
     {
@@ -26,7 +26,7 @@
       "sandboxPath": "C:\\Program Files\\Git",
       "pathDirs": ["cmd", "bin"],
       "env": {},
-      "exe": "cmd\\git.exe",
+      "exe": "git-bash.exe",
       "register": ""
     },
     {
@@ -35,7 +35,7 @@
       "sandboxPath": "C:\\HostTools\\Python313",
       "pathDirs": ["", "Scripts"],
       "env": {},
-      "exe": "python.exe",
+      "exe": "",
       "register": ""
     }
   ]

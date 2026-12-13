@@ -6,11 +6,28 @@
 # Those folders are not on PATH inside the sandbox, so nothing would find them. This script
 # publishes them as machine wide environment variables; the orchestrator re-reads them before
 # it runs the actual command, and Explorer is restarted afterwards, so both pick them up.
+# Programs with a main executable (Notepad++ and every HostTools.json entry with "exe") also get
+# a shortcut on the desktop, like the setup that wsb-generator embeds in its .wsb files. The
+# setting <HostTool_Shortcuts> in Sandbox_Config.xml turns that off.
 
 $ErrorActionPreference = "Continue"
 
 $dotnetRoot = "C:\Program Files\dotnet"
 $hostToolsRoot = "C:\HostTools"
+$configFile = "C:\Run_in_Sandbox\Sandbox_Config.xml"
+
+# Desktop shortcuts unless Sandbox_Config.xml says False - older configurations lack the setting
+$createShortcuts = $true
+if (Test-Path -LiteralPath $configFile) {
+    try {
+        $configValue = ([xml](Get-Content -LiteralPath $configFile -Raw -ErrorAction Stop)).Configuration.HostTool_Shortcuts
+        if ("$configValue".Trim() -eq "False") {
+            $createShortcuts = $false
+        }
+    } catch {
+        Write-Warning "[Setup-HostTools] $configFile could not be read, creating desktop shortcuts: $($_.Exception.Message)"
+    }
+}
 
 # Reads the machine PATH, appends the given folders and writes it back
 function Add-ToMachinePath {
@@ -80,6 +97,46 @@ function Register-HostEditor {
     }
     cmd /c ftype txtfile=`"$EditorPath`" "%1" | Out-Null
     Write-Host "[Setup-HostTools] $EditorName registered as editor for .txt."
+}
+
+# Puts a shortcut to a mapped program on the desktop of the sandbox user. The working directory
+# is the folder of the program, as many tools expect their own files next to them
+function New-DesktopShortcut {
+    param (
+        [Parameter(Mandatory = $true)] [string]$Name,
+        [Parameter(Mandatory = $true)] [string]$TargetPath
+    )
+
+    if (-not $createShortcuts) { return }
+    if (-not (Test-Path -LiteralPath $TargetPath -PathType Leaf)) {
+        Write-Warning "[Setup-HostTools] $TargetPath not found, no desktop shortcut for $Name."
+        return
+    }
+
+    # Characters that are not allowed in a file name
+    $fileName = ($Name -replace '[\\/:*?"<>|]', '').Trim()
+    if ( [string]::IsNullOrWhiteSpace($fileName) ) {
+        $fileName = [System.IO.Path]::GetFileNameWithoutExtension($TargetPath)
+    }
+
+    try {
+        $desktop = [System.Environment]::GetFolderPath("Desktop")
+        $shell = New-Object -ComObject WScript.Shell
+        $shortcut = $shell.CreateShortcut((Join-Path $desktop "$fileName.lnk"))
+        $shortcut.TargetPath = $TargetPath
+        $shortcut.WorkingDirectory = Split-Path -Path $TargetPath -Parent
+        $shortcut.IconLocation = "$TargetPath,0"
+        $shortcut.Save()
+        Write-Host "[Setup-HostTools] Desktop shortcut for $Name created."
+    } catch {
+        Write-Warning "[Setup-HostTools] Desktop shortcut for $Name failed: $($_.Exception.Message)"
+    }
+}
+
+# 0) Notepad++ from the host - 01-Copy-Notepad.ps1 already registered it as editor
+$notepadPlusPlusPath = "C:\Program Files\Notepad++\notepad++.exe"
+if (Test-Path -LiteralPath $notepadPlusPlusPath) {
+    New-DesktopShortcut -Name "Notepad++" -TargetPath $notepadPlusPlusPath
 }
 
 # 1) .NET from the host
@@ -167,6 +224,12 @@ if (Test-Path -LiteralPath $hostToolsFile) {
 
         if ("$($tool.register)" -eq "editor" -and "$($tool.exe)") {
             Register-HostEditor -EditorPath (Join-Path $sandboxPath "$($tool.exe)") -EditorName $toolName
+        }
+
+        # "shortcut": false keeps an entry off the desktop, e.g. a compiler that only makes
+        # sense on the command line
+        if ("$($tool.exe)" -and "$($tool.shortcut)" -ne "False") {
+            New-DesktopShortcut -Name $toolName -TargetPath (Join-Path $sandboxPath "$($tool.exe)")
         }
 
         Write-Host "[Setup-HostTools] $toolName ready$(if ($addedForTool.Count -gt 0) { ' (PATH: ' + ($addedForTool -join ', ') + ')' })."
