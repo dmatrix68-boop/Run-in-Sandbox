@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     DEPRECATED - Legacy common functions file for Run-in-Sandbox
 
@@ -35,7 +35,7 @@ $Sandbox_Icon = "$env:ProgramData\Run_in_Sandbox\sandbox.ico"
 $Sources = $Current_Folder + "\" + "Sources\*"
 $Exported_Keys = [System.Collections.ArrayList]@()
 
-[System.Reflection.Assembly]::LoadWithPartialName("System.Windows.Forms") | Out-Null
+Add-Type -AssemblyName System.Windows.Forms
 
 # Function to write log messages
 function Write-LogMessage {

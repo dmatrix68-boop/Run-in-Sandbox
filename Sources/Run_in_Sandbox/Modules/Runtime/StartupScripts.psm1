@@ -58,7 +58,7 @@ param(
 `$ShowErrors = $ShowErrors
 
 # Load Windows Forms for error dialogs
-[System.Reflection.Assembly]::LoadWithPartialName("System.Windows.Forms") | Out-Null
+Add-Type -AssemblyName System.Windows.Forms
 
 # Create a hidden topmost form to use as MessageBox owner (ensures dialogs appear on top)
 `$topmostForm = New-Object System.Windows.Forms.Form
@@ -89,7 +89,7 @@ foreach (`$i in `$items) {
     try {
         & powershell.exe -NoProfile -ExecutionPolicy Bypass -File `$i.FullName
         `$rc = `$LASTEXITCODE
-        if (`$rc -ne `$null -and `$rc -ne 0) {
+        if (`$null -ne `$rc -and `$rc -ne 0) {
             Write-Warning "[Orchestrator] Script `$(`$i.Name) returned exit code `$rc"
         }
     } catch {

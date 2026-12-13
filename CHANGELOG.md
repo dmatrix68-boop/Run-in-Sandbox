@@ -4,6 +4,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 2026-12-13
+### Added
+- GitHub Actions workflow that parses every PowerShell file and runs PSScriptAnalyzer on every push. Both checks live in `.github/scripts/` and can be run locally the same way; `PSScriptAnalyzerSettings.psd1` defines which rules fail the build and is picked up by editors as well
+### Changed
+- Replaced the obsolete `[Reflection.Assembly]::LoadWithPartialName()` with `Add-Type -AssemblyName` in all 17 places. The old method is obsolete since .NET Core and returns `$null` there instead of the assembly, which would have left the scripts without message boxes and dialogs under PowerShell 7
+### Fixed
+- Added the UTF-8 BOM to the four files that contain non-ASCII characters. Windows PowerShell 5.1 reads a file without BOM as ANSI, so messages like "Couldn´t set the correct registry keys" reached the user as "CouldnÂ´t ..."
+- `$null` is on the left side of the comparison in the orchestrator now (`$null -ne $rc`), the only finding of that rule in the repository
 
 ## 2026-10-09
 ### Fixed

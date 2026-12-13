@@ -13,7 +13,7 @@ function Initialize-UIAssemblies {
         [string]$Run_in_Sandbox_Folder = "$env:ProgramData\Run_in_Sandbox"
     )
     
-    [System.Reflection.Assembly]::LoadWithPartialName('presentationframework') | Out-Null
+    Add-Type -AssemblyName PresentationFramework
     [System.Reflection.Assembly]::LoadFrom("$Run_in_Sandbox_Folder\assembly\MahApps.Metro.dll") | Out-Null
     [System.Reflection.Assembly]::LoadFrom("$Run_in_Sandbox_Folder\assembly\MahApps.Metro.IconPacks.dll") | Out-Null
 }

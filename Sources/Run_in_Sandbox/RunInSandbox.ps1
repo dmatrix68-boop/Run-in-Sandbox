@@ -14,7 +14,7 @@ function Show-RunError {
     $MyDate = "[{0:MM/dd/yy} {0:HH:mm:ss}]" -f (Get-Date)
     Add-Content -Path $Global:Log_File -Value "$MyDate - ERROR : $Message" -ErrorAction SilentlyContinue
     try {
-        [System.Reflection.Assembly]::LoadWithPartialName("System.Windows.Forms") | Out-Null
+        Add-Type -AssemblyName System.Windows.Forms
         [System.Windows.Forms.MessageBox]::Show("$Message`n`nMore details can be found in `"$Global:Log_File`"", "Run in Sandbox", [System.Windows.Forms.MessageBoxButtons]::OK, [System.Windows.Forms.MessageBoxIcon]::Error) | Out-Null
     } catch {}
 }
@@ -30,7 +30,7 @@ trap {
 $special_char_array = 'é', 'è', 'à', 'â', 'ê', 'û', 'î', 'ä', 'ë', 'ü', 'ï', 'ö', 'ù', 'ò', '~', '!', '@', '#', '$', '%', '^', '&', '+', '=', '}', '{', '|', '<', '>', ';'
 foreach ($char in $special_char_array) {
     if ($ScriptPath -like "*$char*") {
-        [System.Reflection.Assembly]::LoadWithPartialName("System.Windows.Forms")
+        Add-Type -AssemblyName System.Windows.Forms
         $message = "There is a special character in the path of the file (`'" + $char + "`').`nWindows Sandbox does not support this!"
         [System.Windows.Forms.MessageBox]::Show($message, "Issue with your file", [System.Windows.Forms.MessageBoxButtons]::OK, [System.Windows.Forms.MessageBoxIcon]::Warning)
         EXIT

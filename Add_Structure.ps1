@@ -1,4 +1,4 @@
-[CmdletBinding()]
+﻿[CmdletBinding()]
 param (
     [Switch]$NoSilent,
     [Switch]$NoCheckpoint

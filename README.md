@@ -111,6 +111,26 @@ After deploying the updated AppLocker policy, the scripts run in `FullLanguage` 
 <br/>
 <br/>
 
+## Checks before a pull request
+
+Every push runs two checks (`.github/workflows/powershell.yml`). Both can be run locally, exactly
+as the CI runs them:
+
+```powershell
+Install-Module PSScriptAnalyzer -Scope CurrentUser      # once
+pwsh -NoProfile -File .github/scripts/Test-ScriptSyntax.ps1
+pwsh -NoProfile -File .github/scripts/Invoke-Analyzer.ps1
+```
+
+The syntax check parses every `.ps1`/`.psm1`/`.psd1` file. It is the safety net for the fact that
+the context menu starts `RunInSandbox.ps1` with `-WindowStyle Hidden`: a syntax error there means
+the user clicks and nothing happens at all, without any message.
+
+PSScriptAnalyzer fails the build on every rule that `PSScriptAnalyzerSettings.psd1` does not
+exclude. The excluded rules are only reported as a summary, so the backlog stays visible and the
+exclusion list can be shortened over time. Editors like VS Code pick the same settings file up
+automatically.
+
 ## Star History
 
 [![Star History Chart](https://api.star-history.com/svg?repos=Joly0/Run-in-Sandbox&type=Date)](https://www.star-history.com/#Joly0/Run-in-Sandbox&Date)
