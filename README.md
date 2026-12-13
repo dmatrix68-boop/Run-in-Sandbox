@@ -149,8 +149,13 @@ as `JAVA_HOME`, or a registration as editor - put it in `C:\ProgramData\Run_in_S
 | `sandboxPath` | Where it appears inside the sandbox, read only |
 | `pathDirs` | Subfolders added to `PATH`; `""` means `sandboxPath` itself |
 | `env` | Environment variables; `{SB}` is replaced by `sandboxPath` |
-| `exe` | Main executable, relative to `sandboxPath` |
+| `exe` | Main program, relative to `sandboxPath`. It gets a shortcut on the desktop of the sandbox; leave it empty for command line tools |
+| `shortcut` | Optional. `false` keeps an entry with `exe` off the desktop |
 | `register` | `editor` registers it for `.txt` and as "Edit with \<name\>" in the context menu |
+
+Desktop shortcuts are created for Notepad++ of the host and for every entry with `exe`, the
+same way the .wsb files of wsb-generator do it. `<HostTool_Shortcuts>False</HostTool_Shortcuts>`
+in `Sandbox_Config.xml` turns them off.
 
 A bare JSON array without the `version`/`tools` wrapper is accepted too. Entries without
 `hostPath`/`sandboxPath`, and those whose host folder does not exist, are skipped with a warning

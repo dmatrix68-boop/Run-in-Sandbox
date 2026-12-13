@@ -4,6 +4,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 2026-12-13 (4)
+### Added
+- Desktop shortcuts for host tools inside the sandbox, like the .wsb files of wsb-generator create them: `05-Setup-HostTools.ps1` puts a shortcut on the desktop for Notepad++ of the host and for every `HostTools.json` entry with `exe` (working directory is the program folder)
+- New setting `HostTool_Shortcuts` in `Sandbox_Config.xml` (default `True`) and an optional `"shortcut": false` per `HostTools.json` entry to keep a program off the desktop
+### Changed
+- `HostTools.sample.json` follows the wsb-generator scan for `exe`: Git points to `git-bash.exe`, command line tools (Go, Java, Python) have no `exe`, so they get no useless console shortcut
+- Before the system restore point is created, the installer says that this can take several minutes and that `-NoCheckpoint` skips it. Windows shows no progress for it, so the installer looked stuck
+
 ## 2026-12-13 (3)
 ### Changed
 - This fork installs and updates from itself now: `$DefaultRepoOwner` in `Install_Run-in-Sandbox.ps1` and the fallback in `Environment.psm1` point to `dmatrix68-boop`, and the install commands in the README use that repository. Without this, the one-liner downloaded the installer from this fork but then pulled every module from the upstream repository, because a script started via `irm | iex` cannot tell where it came from
