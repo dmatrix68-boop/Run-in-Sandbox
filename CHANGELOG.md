@@ -6,6 +6,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## 2026-12-13
 ### Added
+- `HostTools.json` in `C:\ProgramData\Run_in_Sandbox\`: host folders with their own sandbox path, `PATH` subfolders, environment variables (`{SB}` stands for the sandbox path) and an optional `register: "editor"`. `Get-HostTool` (`WSB.psm1`) validates the entries and maps them read only, `05-Setup-HostTools.ps1` applies `PATH`, variables and the editor registration inside the sandbox. `HostTools.sample.json` ships as a template
+- The format matches the host scan of [wsb-generator](https://github.com/dmatrix68-boop/wsb-generator), so its export can be used as `HostTools.json` unchanged
+
+## 2026-12-13
+### Added
 - GitHub Actions workflow that parses every PowerShell file and runs PSScriptAnalyzer on every push. Both checks live in `.github/scripts/` and can be run locally the same way; `PSScriptAnalyzerSettings.psd1` defines which rules fail the build and is picked up by editors as well
 ### Changed
 - Replaced the obsolete `[Reflection.Assembly]::LoadWithPartialName()` with `Add-Type -AssemblyName` in all 17 places. The old method is obsolete since .NET Core and returns `$null` there instead of the assembly, which would have left the scripts without message boxes and dialogs under PowerShell 7

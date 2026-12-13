@@ -86,6 +86,17 @@ function New-WSB {
             ReadOnly = "true"
         }
     }
+
+    # Tools from HostTools.json. Unlike <HostFolders> every entry brings its own sandbox path,
+    # PATH folders, environment variables and an optional editor registration -
+    # 05-Setup-HostTools.ps1 applies those inside the sandbox
+    foreach ($HostTool in (Get-HostTool)) {
+        $AdditionalMappedFolders += @{
+            HostFolder = $HostTool.hostPath
+            SandboxFolder = $HostTool.sandboxPath
+            ReadOnly = "true"
+        }
+    }
     
     if ($Sandbox_WSB_Location -eq "Default") {
         $Sandbox_File_Path = "$env:temp\$FileName.wsb"
@@ -190,6 +201,88 @@ function New-WSB {
     Add-Content -LiteralPath $Sandbox_File_Path  -Value "</Configuration>"
 }
 
+# Reads HostTools.json and returns the usable entries.
+#
+# The file lists host folders that are mounted read only into the sandbox, with everything the
+# setup inside the sandbox needs. It is written by hand or exported by a scanner such as
+# https://github.com/dmatrix68-boop/wsb-generator, whose scan produces exactly these fields:
+#
+#   {
+#     "version": 1,
+#     "tools": [
+#       {
+#         "name":        "Go",                      # shown in the log and used for the editor entry
+#         "hostPath":    "C:\\Program Files\\Go",     # must exist, otherwise the sandbox refuses to start
+#         "sandboxPath": "C:\\Program Files\\Go",     # where it appears inside the sandbox
+#         "pathDirs":    ["bin"],                   # added to PATH; "" means sandboxPath itself
+#         "env":         { "GOROOT": "{SB}" },      # {SB} is replaced by sandboxPath
+#         "exe":         "bin\\go.exe",               # relative to sandboxPath
+#         "register":    ""                         # "editor" registers it for .txt and "Edit with <name>"
+#       }
+#     ]
+#   }
+#
+# Entries without hostPath/sandboxPath, or whose host folder is missing, are skipped with a
+# warning - a dead mapping would keep Windows Sandbox from starting at all.
+function Get-HostTool {
+    param(
+        [string]$HostToolsFile = "$env:ProgramData\Run_in_Sandbox\HostTools.json"
+    )
+
+    if (-not (Test-Path -LiteralPath $HostToolsFile)) {
+        return @()
+    }
+
+    try {
+        $Content = Get-Content -LiteralPath $HostToolsFile -Raw -ErrorAction Stop
+        if ( [string]::IsNullOrWhiteSpace($Content) ) {
+            return @()
+        }
+        $Parsed = $Content | ConvertFrom-Json -ErrorAction Stop
+    } catch {
+        Write-LogMessage -Message_Type "WARNING" -Message "`"$HostToolsFile`" could not be read, no host tools are mapped: $($_.Exception.Message)"
+        return @()
+    }
+
+    # A bare array is accepted as well, so a hand written list stays short
+    $Tools = if ($null -ne $Parsed.tools) { @($Parsed.tools) } else { @($Parsed) }
+
+    $Result = @()
+    foreach ($Tool in $Tools) {
+        if ($null -eq $Tool) {
+            continue
+        }
+        $HostPath = "$($Tool.hostPath)".Trim().TrimEnd("\")
+        $SandboxPath = "$($Tool.sandboxPath)".Trim().TrimEnd("\")
+        $Name = if ($Tool.name) { "$($Tool.name)" } else { Split-Path -Path $HostPath -Leaf }
+
+        if ( [string]::IsNullOrEmpty($HostPath) -or [string]::IsNullOrEmpty($SandboxPath) ) {
+            Write-LogMessage -Message_Type "WARNING" -Message "Host tool `"$Name`" has no hostPath/sandboxPath and is skipped"
+            continue
+        }
+        if (-not (Test-Path -LiteralPath $HostPath)) {
+            Write-LogMessage -Message_Type "WARNING" -Message "Host tool `"$Name`": `"$HostPath`" does not exist on the host and is skipped"
+            continue
+        }
+
+        $Result += [pscustomobject]@{
+            name        = $Name
+            hostPath    = $HostPath
+            sandboxPath = $SandboxPath
+            pathDirs    = @($Tool.pathDirs)
+            env         = $Tool.env
+            exe         = "$($Tool.exe)"
+            register    = "$($Tool.register)"
+        }
+    }
+
+    if ($Result.Count -gt 0) {
+        Write-LogMessage -Message_Type "INFO" -Message "Host tools from `"$HostToolsFile`": $(($Result | ForEach-Object { $_.name }) -join ', ')"
+    }
+
+    return $Result
+}
+
 # Finds a Notepad++ installation on the host system
 function Find-HostNotepadPlusPlus {
     $CommonPaths = @(
@@ -271,5 +364,6 @@ Export-ModuleMember -Function @(
     'New-WSB',
     'Find-HostNotepadPlusPlus',
     'Find-HostDotNet',
+    'Get-HostTool',
     'Remove-Leftovers'
 )

@@ -1,0 +1,42 @@
+{
+  "_comment": "Copy this file to C:\\ProgramData\\Run_in_Sandbox\\HostTools.json and keep only the entries you want. Every folder listed here is mounted READ ONLY into the sandbox. Notepad++, .NET and 7-Zip of the host are found automatically and do not belong in here. The format matches the scan of https://github.com/dmatrix68-boop/wsb-generator, so its export can be used directly.",
+  "version": 1,
+  "tools": [
+    {
+      "name": "Go",
+      "hostPath": "C:\\Program Files\\Go",
+      "sandboxPath": "C:\\Program Files\\Go",
+      "pathDirs": ["bin"],
+      "env": { "GOROOT": "{SB}" },
+      "exe": "bin\\go.exe",
+      "register": ""
+    },
+    {
+      "name": "Java (JDK)",
+      "hostPath": "C:\\Program Files\\Eclipse Adoptium\\jdk-21",
+      "sandboxPath": "C:\\Program Files\\Java\\jdk",
+      "pathDirs": ["bin"],
+      "env": { "JAVA_HOME": "{SB}" },
+      "exe": "bin\\java.exe",
+      "register": ""
+    },
+    {
+      "name": "Git",
+      "hostPath": "C:\\Program Files\\Git",
+      "sandboxPath": "C:\\Program Files\\Git",
+      "pathDirs": ["cmd", "bin"],
+      "env": {},
+      "exe": "cmd\\git.exe",
+      "register": ""
+    },
+    {
+      "name": "Python",
+      "hostPath": "C:\\Program Files\\Python313",
+      "sandboxPath": "C:\\HostTools\\Python313",
+      "pathDirs": ["", "Scripts"],
+      "env": {},
+      "exe": "python.exe",
+      "register": ""
+    }
+  ]
+}
