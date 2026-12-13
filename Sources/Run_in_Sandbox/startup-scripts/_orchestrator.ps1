@@ -53,6 +53,22 @@ $topmostForm.TopMost = $true
 $topmostForm.ShowInTaskbar = $false
 $topmostForm.WindowState = [System.Windows.Forms.FormWindowState]::Minimized
 
+# Everything that went wrong is collected here. Without problems the window closes on its own
+# at the end (it is hidden already while the command runs); with problems it is shown and stays
+# open until Enter is pressed. With Hide_Powershell False it always stays open (-NoExit)
+$Problems = @()
+function Set-ConsoleVisible([bool]$Visible) {
+    try {
+        if (-not ("RunInSandbox.ConsoleWindow" -as [type])) {
+            Add-Type -Namespace RunInSandbox -Name ConsoleWindow -MemberDefinition '[DllImport("kernel32.dll")] public static extern IntPtr GetConsoleWindow(); [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);'
+        }
+        $SwShow = if ($Visible) { 5 } else { 0 }
+        [void][RunInSandbox.ConsoleWindow]::ShowWindow([RunInSandbox.ConsoleWindow]::GetConsoleWindow(), $SwShow)
+    } catch {
+        Write-Host "[Orchestrator] Could not change the console window: $($_.Exception.Message)"
+    }
+}
+
 # 1) Run ordered startup scripts: 00-*, 01-* ... 99-*
 $pattern = '^\d{2}-.+\.ps1$'
 $items = Get-ChildItem -LiteralPath $ScriptsPath -Filter *.ps1 -File -ErrorAction SilentlyContinue |
@@ -66,9 +82,11 @@ foreach ($i in $items) {
         $rc = $LASTEXITCODE
         if ($null -ne $rc -and $rc -ne 0) {
             Write-Warning "[Orchestrator] Script $($i.Name) returned exit code $rc"
+            $Problems += "$($i.Name) returned exit code $rc"
         }
     } catch {
         Write-Warning "[Orchestrator] Script $($i.Name) threw: $($_.Exception.Message)"
+        $Problems += "$($i.Name) threw: $($_.Exception.Message)"
     }
 }
 
@@ -89,6 +107,11 @@ foreach ($EnvName in @("DOTNET_ROOT", "DOTNET_CLI_TELEMETRY_OPTOUT", "DOTNET_NOL
 Write-Host "[Orchestrator] Restarting Explorer so changes take effect"
 Get-Process explorer | Stop-Process -Force
 
+# The setup went through: hide the window while the command runs, it closes at the end
+if ($Problems.Count -eq 0 -and -not $ShowErrors) {
+    Set-ConsoleVisible $false
+}
+
 # 2) Read and run the original command last
 $origFile = Join-Path $ScriptsPath "OriginalCommand.txt"
 if (Test-Path -LiteralPath $origFile) {
@@ -105,15 +128,30 @@ if (Test-Path -LiteralPath $origFile) {
         $psArgs = if ($parts.Length -gt 1) { $parts[1] } else { "" }
         
         Write-Host "[Orchestrator] Detected PowerShell command, running directly..."
-        $process = Start-Process -FilePath $psExe -ArgumentList $psArgs -Wait -PassThru
+        try {
+            $process = Start-Process -FilePath $psExe -ArgumentList $psArgs -Wait -PassThru -ErrorAction Stop
+        } catch {
+            $process = $null
+            $Problems += "The command could not be started: $($_.Exception.Message)"
+        }
     } else {
         # Run through cmd to support cmd-style commands
         # Always use /c and Hidden for the CMD wrapper - only the actual command output matters
-        $process = Start-Process -FilePath "C:\Windows\SysWOW64\cmd.exe" -ArgumentList "$CmdSwitch $orig" -WindowStyle Hidden -Wait -PassThru
+        try {
+            $process = Start-Process -FilePath "C:\Windows\SysWOW64\cmd.exe" -ArgumentList "$CmdSwitch $orig" -WindowStyle Hidden -Wait -PassThru -ErrorAction Stop
+        } catch {
+            $process = $null
+            $Problems += "The command could not be started: $($_.Exception.Message)"
+        }
+    }
+
+    # 3010/1641: an installer finished and asks for a restart - that is a success
+    if ($null -ne $process -and @(0, 3010, 1641) -notcontains $process.ExitCode) {
+        $Problems += "The command returned exit code $($process.ExitCode): $orig"
     }
     
     # Show error dialog if execution failed and Hide_Powershell is False
-    if ($process.ExitCode -ne 0 -and $ShowErrors) {
+    if ($null -ne $process -and $process.ExitCode -ne 0 -and $ShowErrors) {
         $topmostForm.Show()
         $topmostForm.Activate()
         [System.Windows.Forms.MessageBox]::Show(
@@ -128,3 +166,18 @@ if (Test-Path -LiteralPath $origFile) {
 } else {
     Write-Warning "[Orchestrator] OriginalCommand.txt not found; nothing to run."
 }
+
+if ($Problems.Count -gt 0) {
+    Set-ConsoleVisible $true
+    Write-Host ""
+    Write-Host "[Orchestrator] Something went wrong:" -ForegroundColor Red
+    foreach ($Problem in $Problems) {
+        Write-Host "  - $Problem" -ForegroundColor Red
+    }
+    if (-not $ShowErrors) {
+        Write-Host ""
+        Write-Host "Press Enter to close this window." -ForegroundColor Yellow
+        [void](Read-Host)
+    }
+}
+exit

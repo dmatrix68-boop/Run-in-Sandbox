@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 2026-12-13 (7)
+### Changed
+- The PowerShell window of the startup scripts (`_orchestrator.ps1`) no longer stays open after every start. When all startup scripts and the command went through, it is hidden while the command runs and closes at the end. When something went wrong (a startup script failed or returned an exit code, the command could not be started or returned an exit code other than 0, 3010 or 1641), the window is shown with a list of the problems and stays open until Enter is pressed
+- With `<Hide_Powershell>False</Hide_Powershell>` the window still stays open in every case (`-NoExit`), as before
+
 ## 2026-12-13 (6)
 ### Added
 - `HostTools.json` can carry the settings of the sandbox in a `sandbox` section: `vGpu`, `networking`, `memoryInMB`, `audioInput`, `videoInput`, `protectedClient`, `printerRedirection`, `clipboardRedirection` and extra `mappedFolders`. While the file carries them they replace the values of `Sandbox_Config.xml` (`Get-SandboxDefault` in `WSB.psm1`); keys that are left out keep `Sandbox_Config.xml`. wsb-generator writes this section with its export, so the settings chosen there become the default for the context menu
