@@ -110,15 +110,57 @@ Mapped automatically when they are found on the host:
 | .NET (5+) | `C:\Program Files\dotnet` (`DOTNET_ROOT` and `PATH` are set) |
 | 7-Zip | `C:\Program Files\7-Zip` (only for the 7z/ISO context menus) |
 
-Additional folders can be added in `Sandbox_Config.xml`, semicolon separated:
+### Adding your own
+
+For a plain folder, `Sandbox_Config.xml` is enough - semicolon separated:
 
 ```xml
 <HostFolders>C:\Program Files\Git;C:\Program Files\nodejs</HostFolders>
 ```
 
 Each of them shows up as `C:\HostTools\<folder name>` and is put on `PATH` (including a `bin`
-or `cmd` subfolder, as used by Git). A folder that does not exist on the host is skipped - a
-missing host folder would otherwise keep the sandbox from starting at all.
+or `cmd` subfolder, as used by Git).
+
+When a tool needs more than that - its own path inside the sandbox, an environment variable such
+as `JAVA_HOME`, or a registration as editor - put it in `C:\ProgramData\Run_in_Sandbox\HostTools.json`
+(a ready to edit `HostTools.sample.json` sits next to it):
+
+```json
+{
+  "version": 1,
+  "tools": [
+    {
+      "name": "Java (JDK)",
+      "hostPath": "C:\\Program Files\\Eclipse Adoptium\\jdk-21",
+      "sandboxPath": "C:\\Program Files\\Java\\jdk",
+      "pathDirs": ["bin"],
+      "env": { "JAVA_HOME": "{SB}" },
+      "exe": "bin\\java.exe",
+      "register": ""
+    }
+  ]
+}
+```
+
+| Field | Meaning |
+|---|---|
+| `name` | Used in the log and for the "Edit with …" entry; defaults to the folder name |
+| `hostPath` | Folder on the host. Must exist, otherwise the entry is skipped |
+| `sandboxPath` | Where it appears inside the sandbox, read only |
+| `pathDirs` | Subfolders added to `PATH`; `""` means `sandboxPath` itself |
+| `env` | Environment variables; `{SB}` is replaced by `sandboxPath` |
+| `exe` | Main executable, relative to `sandboxPath` |
+| `register` | `editor` registers it for `.txt` and as "Edit with \<name\>" in the context menu |
+
+A bare JSON array without the `version`/`tools` wrapper is accepted too. Entries without
+`hostPath`/`sandboxPath`, and those whose host folder does not exist, are skipped with a warning
+in `%TEMP%\RunInSandbox.log` - a dead mapping would otherwise keep the sandbox from starting
+at all.
+
+The format matches the host scan of
+[wsb-generator](https://github.com/dmatrix68-boop/wsb-generator), which finds .NET, Python,
+Node.js, Git, Java, Go, VS Code, 7-Zip, CMake, portable tools from `PATH` and installed programs,
+so its export can be dropped in as `HostTools.json`.
 
 This works for tools that just need their folder: .NET, Git, Node.js, Python, the JDK, ffmpeg,
 Sysinternals, VS Code. It does **not** work for anything that needs more than files - services
