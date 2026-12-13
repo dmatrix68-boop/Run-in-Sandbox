@@ -5,6 +5,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## 2026-12-13
+### Fixed
+- Fixed installing MSIX packages in the sandbox: the command used `Add-AppPackage -LiteralPath`, but that cmdlet only knows `-Path`, so the installation failed with a parameter binding error and nothing happened inside the sandbox
+
 ## 2026-10-09
 ### Fixed
 - Fixed `Remove_Structure.ps1` not removing the `.img` context menu added in 2026-08-07

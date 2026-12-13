@@ -236,7 +236,8 @@ switch ($Type) {
         New-WSB -Command_to_Run $Startup_Command -FileName $FileName -DirectoryName $DirectoryName -ScriptPath $ScriptPath -Type $Type
     }
     "MSIX" {
-        $Startup_Command = $PSRun_Command + " " + "Add-AppPackage -LiteralPath $Full_Startup_Path_Quoted"
+        # Add-AppPackage/Add-AppxPackage has no -LiteralPath parameter, only -Path
+        $Startup_Command = $PSRun_Command + " " + "Add-AppPackage -Path $Full_Startup_Path_Quoted"
 
         $Startup_Command = Enable-StartupScripts -OriginalCommand $Startup_Command -HidePowershell $Hide_Powershell
         New-WSB -Command_to_Run $Startup_Command -FileName $FileName -DirectoryName $DirectoryName -ScriptPath $ScriptPath -Type $Type
