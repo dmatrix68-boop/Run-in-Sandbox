@@ -61,10 +61,28 @@ function Test-ForSources {
 function Test-ForSandbox {
     $sandboxState = $null
 
+    # Fast path: WMI answers for the one feature in about a second. Get-WindowsOptionalFeature
+    # goes through DISM and lists every feature, which took minutes on some systems (and then
+    # failed anyway), so the installer looked stuck right after the disk space check.
+    # InstallState: 1 = enabled, 2 = disabled, 3 = absent
     try {
-        # -ErrorAction Stop, otherwise the catch block below is never reached
-        $sandboxState = (Get-WindowsOptionalFeature -Online -ErrorAction Stop |
-            Where-Object { $_.FeatureName -eq "Containers-DisposableClientVM" }).State
+        $feature = Get-CimInstance -ClassName Win32_OptionalFeature -Filter "Name='Containers-DisposableClientVM'" -ErrorAction Stop
+        if ($null -ne $feature) {
+            $sandboxState = if ($feature.InstallState -eq 1) { "Enabled" } else { "Disabled" }
+        }
+    } catch {
+        Write-LogMessage -Message_Type "WARNING" -Message "Could not query Windows features via WMI: $($_.Exception.Message)"
+    }
+
+    if ($null -eq $sandboxState) {
+        Write-LogMessage -Message_Type "INFO" -Message "Checking the Windows Sandbox feature via DISM. This can take a few minutes, the installer is not stuck - please wait."
+    }
+
+    try {
+        if ($null -eq $sandboxState) {
+            # Only this one feature and -ErrorAction Stop, otherwise the catch block below is never reached
+            $sandboxState = (Get-WindowsOptionalFeature -Online -FeatureName "Containers-DisposableClientVM" -ErrorAction Stop).State
+        }
     } catch {
         # If Get-WindowsOptionalFeature fails (e.g. TrustedInstaller disabled), fall back to exe check
         if (Test-Path -Path "C:\Windows\System32\WindowsSandbox.exe") {
