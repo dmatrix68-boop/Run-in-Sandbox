@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Validation and setup module for Run-in-Sandbox installation.
 
@@ -17,7 +17,7 @@ if (Test-Path "$SharedModulePath\Logging.psm1") {
 }
 
 # Load Windows Forms assembly for message boxes
-[System.Reflection.Assembly]::LoadWithPartialName("System.Windows.Forms") | Out-Null
+Add-Type -AssemblyName System.Windows.Forms
 
 # Module-level variables
 $script:Run_in_Sandbox_Folder = "$env:ProgramData\Run_in_Sandbox"

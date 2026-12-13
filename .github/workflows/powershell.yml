@@ -1,0 +1,31 @@
+name: PowerShell
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  checks:
+    name: Syntax and PSScriptAnalyzer
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install PSScriptAnalyzer
+        shell: pwsh
+        run: |
+          Set-PSRepository -Name PSGallery -InstallationPolicy Trusted
+          Install-Module PSScriptAnalyzer -RequiredVersion 1.25.0 -Scope CurrentUser -Force
+
+      # A syntax error in a script that the context menu starts hidden is invisible to the
+      # user - the launch just does nothing. This is the cheap safety net against that.
+      - name: Syntax check
+        shell: pwsh
+        run: ./.github/scripts/Test-ScriptSyntax.ps1
+
+      - name: PSScriptAnalyzer
+        shell: pwsh
+        run: ./.github/scripts/Invoke-Analyzer.ps1

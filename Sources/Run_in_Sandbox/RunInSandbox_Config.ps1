@@ -1,4 +1,4 @@
-[System.Reflection.Assembly]::LoadWithPartialName('presentationframework') 	| out-null
+Add-Type -AssemblyName PresentationFramework
 # Use the script folder - Add_Structure.ps1 -NoSilent starts this script from a different working directory
 [System.Reflection.Assembly]::LoadFrom("$PSScriptRoot\assembly\MahApps.Metro.dll") | out-null
 [System.Reflection.Assembly]::LoadFrom("$PSScriptRoot\assembly\MahApps.Metro.IconPacks.dll") | out-null

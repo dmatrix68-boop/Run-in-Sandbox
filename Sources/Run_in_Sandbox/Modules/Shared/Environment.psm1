@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Environment module for Run-in-Sandbox
 
@@ -82,7 +82,7 @@ if (Test-Path -LiteralPath "Registry::HKEY_USERS\$Global:CurrentSid\Volatile Env
 }
 
 # Load Windows Forms assembly for message boxes (used by validation functions)
-[System.Reflection.Assembly]::LoadWithPartialName("System.Windows.Forms") | Out-Null
+Add-Type -AssemblyName System.Windows.Forms
 
 # ======================================================================================
 # Installer Helper Functions

@@ -6,7 +6,7 @@ param (
 # Surface a clear MessageBox in the sandbox when the host-side dialog produced
 # no install command - the orchestrator runs us via ServiceUI -> explorer.exe,
 # so the dialog is visible on the sandbox desktop instead of silently exiting.
-[System.Reflection.Assembly]::LoadWithPartialName("System.Windows.Forms") | Out-Null
+Add-Type -AssemblyName System.Windows.Forms
 
 function Show-SkipDialog {
     param([string]$Reason)
@@ -81,7 +81,7 @@ $ServiceUI = "$Sandbox_Folder\ServiceUI.exe"
 $PsExec = "$Sandbox_Folder\PsExec.exe"
 
 # Load Windows Forms for error dialogs
-[System.Reflection.Assembly]::LoadWithPartialName("System.Windows.Forms") | Out-Null
+Add-Type -AssemblyName System.Windows.Forms
 
 # Create a hidden topmost form to use as MessageBox owner (ensures dialogs appear on top)
 $topmostForm = New-Object System.Windows.Forms.Form

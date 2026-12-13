@@ -23,7 +23,7 @@ function Show-EXEDialog {
         throw "XAML file not found: $XamlPath"
     }
     
-    [System.Reflection.Assembly]::LoadWithPartialName('presentationframework') | Out-Null
+    Add-Type -AssemblyName PresentationFramework
     [System.Reflection.Assembly]::LoadFrom("$Run_in_Sandbox_Folder\assembly\MahApps.Metro.dll") | Out-Null
     [System.Reflection.Assembly]::LoadFrom("$Run_in_Sandbox_Folder\assembly\MahApps.Metro.IconPacks.dll") | Out-Null
     
@@ -75,7 +75,7 @@ function Show-MSIDialog {
         throw "XAML file not found: $XamlPath"
     }
     
-    [System.Reflection.Assembly]::LoadWithPartialName('presentationframework') | Out-Null
+    Add-Type -AssemblyName PresentationFramework
     [System.Reflection.Assembly]::LoadFrom("$Run_in_Sandbox_Folder\assembly\MahApps.Metro.dll") | Out-Null
     [System.Reflection.Assembly]::LoadFrom("$Run_in_Sandbox_Folder\assembly\MahApps.Metro.IconPacks.dll") | Out-Null
     
@@ -122,7 +122,7 @@ function Show-PS1ParamsDialog {
         throw "XAML file not found: $XamlPath"
     }
     
-    [System.Reflection.Assembly]::LoadWithPartialName('presentationframework') | Out-Null
+    Add-Type -AssemblyName PresentationFramework
     [System.Reflection.Assembly]::LoadFrom("$Run_in_Sandbox_Folder\assembly\MahApps.Metro.dll") | Out-Null
     [System.Reflection.Assembly]::LoadFrom("$Run_in_Sandbox_Folder\assembly\MahApps.Metro.IconPacks.dll") | Out-Null
     
@@ -182,7 +182,7 @@ function Show-IntunewinDialog {
         Remove-Item -LiteralPath $Intunewin_Command_File -Force -ErrorAction SilentlyContinue
     }
 
-    [System.Reflection.Assembly]::LoadWithPartialName('presentationframework') | Out-Null
+    Add-Type -AssemblyName PresentationFramework
     [System.Reflection.Assembly]::LoadFrom("$Run_in_Sandbox_Folder\assembly\MahApps.Metro.dll") | Out-Null
     [System.Reflection.Assembly]::LoadFrom("$Run_in_Sandbox_Folder\assembly\MahApps.Metro.IconPacks.dll") | Out-Null
 
@@ -238,7 +238,7 @@ function Show-VBSParamsDialog {
         throw "XAML file not found: $XamlPath"
     }
     
-    [System.Reflection.Assembly]::LoadWithPartialName('presentationframework') | Out-Null
+    Add-Type -AssemblyName PresentationFramework
     [System.Reflection.Assembly]::LoadFrom("$Run_in_Sandbox_Folder\assembly\MahApps.Metro.dll") | Out-Null
     [System.Reflection.Assembly]::LoadFrom("$Run_in_Sandbox_Folder\assembly\MahApps.Metro.IconPacks.dll") | Out-Null
     
