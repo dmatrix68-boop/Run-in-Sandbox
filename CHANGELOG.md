@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - New setting `HostTool_Shortcuts` in `Sandbox_Config.xml` (default `True`) and an optional `"shortcut": false` per `HostTools.json` entry to keep a program off the desktop
 ### Changed
 - `HostTools.sample.json` follows the wsb-generator scan for `exe`: Git points to `git-bash.exe`, command line tools (Go, Java, Python) have no `exe`, so they get no useless console shortcut
+- Before the system restore point is created, the installer says that this can take several minutes and that `-NoCheckpoint` skips it. Windows shows no progress for it, so the installer looked stuck
 
 ## 2026-12-13 (3)
 ### Changed

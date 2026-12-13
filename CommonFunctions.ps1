@@ -592,6 +592,9 @@ function New-Checkpoint {
         if ($SystemRestoreEnabled -eq 0) {
             Write-LogMessage -Message_Type "WARNING" -Message "System Restore feature is disabled. Enable this to create a System restore point"
         } else {
+            # Windows needs a while for this and shows no progress - without a hint the
+            # installer looks like it hangs
+            Write-LogMessage -Message_Type "INFO" -Message "Creating a system restore point. This can take several minutes, the installer is not stuck - please wait. (Skip it next time with -NoCheckpoint.)"
             $Checkpoint_Command = '-Command Checkpoint-Computer -Description "Windows_Sandbox_Context_menus" -RestorePointType "MODIFY_SETTINGS" -ErrorAction Stop'
             $ReturnValue = Start-Process -FilePath "C:\\Windows\\system32\\WindowsPowerShell\\v1.0\\powershell.exe" -ArgumentList $Checkpoint_Command -Wait -PassThru -WindowStyle Minimized
             if ($ReturnValue.ExitCode -eq 0) {
