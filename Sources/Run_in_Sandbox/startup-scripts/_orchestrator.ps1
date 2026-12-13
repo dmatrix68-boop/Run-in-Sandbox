@@ -72,6 +72,19 @@ foreach ($i in $items) {
     }
 }
 
+# Pick up the environment changes made by the startup scripts. 05-Setup-HostTools.ps1
+# publishes PATH and DOTNET_ROOT for the tool folders the host mapped, but this process
+# was started before that, so it still carries the old environment
+$machinePath = [System.Environment]::GetEnvironmentVariable("Path", "Machine")
+$userPath = [System.Environment]::GetEnvironmentVariable("Path", "User")
+$env:Path = (@($machinePath, $userPath) | Where-Object { $_ }) -join ";"
+foreach ($EnvName in @("DOTNET_ROOT", "DOTNET_CLI_TELEMETRY_OPTOUT", "DOTNET_NOLOGO")) {
+    $EnvValue = [System.Environment]::GetEnvironmentVariable($EnvName, "Machine")
+    if ($EnvValue) {
+        [System.Environment]::SetEnvironmentVariable($EnvName, $EnvValue, "Process")
+    }
+}
+
 # Restart Explorer so changes take effect
 Write-Host "[Orchestrator] Restarting Explorer so changes take effect"
 Get-Process explorer | Stop-Process -Force

@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Windows Sandbox (WSB) management module for Run-in-Sandbox
 
@@ -36,6 +36,8 @@ function New-WSB {
     $Sandbox_PrinterRedirection = $my_xml.Configuration.PrinterRedirection
     $Sandbox_ClipboardRedirection = $my_xml.Configuration.ClipboardRedirection
     $Sandbox_MemoryInMB = $my_xml.Configuration.MemoryInMB
+    # Semicolon separated list of extra host folders, see Sandbox_Config.xml
+    $Configured_HostFolders = $my_xml.Configuration.HostFolders
     
     # Give the sandbox an editor. Notepad++ from the host is preferred and only mounted
     # read only, like the host installation of 7-Zip (01-Copy-Notepad.ps1 registers it).
@@ -54,6 +56,34 @@ function New-WSB {
             Add-NotepadToSandbox -EnforceEnUsFallback
         } catch {
             Write-LogMessage -Message_Type "WARNING" -Message "No Notepad++ found and Notepad could not be prepared either: $($_.Exception.Message)"
+        }
+    }
+
+    # .NET from the host. The dotnet root carries everything it needs and resolves its
+    # runtimes relative to its own folder, so mounting it read only is enough -
+    # 05-Setup-HostTools.ps1 then sets DOTNET_ROOT and PATH inside the sandbox.
+    # .NET Framework 4.x is part of Windows itself and cannot (and need not) be mapped
+    $DotNet_Root = Find-HostDotNet
+    if ($DotNet_Root) {
+        $AdditionalMappedFolders += @{
+            HostFolder = $DotNet_Root
+            SandboxFolder = "C:\Program Files\dotnet"
+            ReadOnly = "true"
+        }
+        Write-LogMessage -Message_Type "INFO" -Message "Using the .NET installation of the host: $DotNet_Root"
+    }
+
+    # Extra host folders from the configuration. They are mounted below C:\HostTools so
+    # that folders from any drive end up at a path that exists in the sandbox
+    foreach ($Configured_HostFolder in ($Configured_HostFolders -split ";")) {
+        $Configured_HostFolder = $Configured_HostFolder.Trim().TrimEnd("\")
+        if ( [string]::IsNullOrEmpty($Configured_HostFolder) ) {
+            continue
+        }
+        $AdditionalMappedFolders += @{
+            HostFolder = $Configured_HostFolder
+            SandboxFolder = "C:\HostTools\" + (Split-Path -Path $Configured_HostFolder -Leaf)
+            ReadOnly = "true"
         }
     }
     
@@ -80,6 +110,9 @@ function New-WSB {
         Add-Content -LiteralPath $Sandbox_File_Path -Value "    <MemoryInMB>$Sandbox_MemoryInMB</MemoryInMB>"
     }
 
+    # Every sandbox folder may only be used once, a duplicate would break the start
+    $UsedSandboxFolders = @("C:\Run_in_Sandbox")
+
     Add-Content $Sandbox_File_Path "    <MappedFolders>"
     Add-Content -LiteralPath $Sandbox_File_Path -Value "        <MappedFolder>"
     Add-Content -LiteralPath $Sandbox_File_Path -Value "            <HostFolder>C:\ProgramData\Run_in_Sandbox</HostFolder>"
@@ -101,6 +134,7 @@ function New-WSB {
             Add-Content -LiteralPath $Sandbox_File_Path -Value "            <HostFolder>$App_Path</HostFolder>"
             # AppBundle_Install.ps1 expects each app under C:\SBDApp\<last folder of Path>
             Add-Content -LiteralPath $Sandbox_File_Path -Value "            <SandboxFolder>C:\SBDApp\$($App_Path.Split('\')[-1])</SandboxFolder>"
+            $UsedSandboxFolders += "C:\SBDApp\$($App_Path.Split('\')[-1])"
             Add-Content -LiteralPath $Sandbox_File_Path -Value "            <ReadOnly>$Sandbox_ReadOnlyAccess</ReadOnly>"
             Add-Content -LiteralPath $Sandbox_File_Path -Value "        </MappedFolder>"
         }
@@ -108,17 +142,40 @@ function New-WSB {
         Get-ChildItem -LiteralPath $DirectoryName -Recurse | Unblock-File
         Add-Content -LiteralPath $Sandbox_File_Path -Value "        <MappedFolder>"
         Add-Content -LiteralPath $Sandbox_File_Path -Value "            <HostFolder>$DirectoryName</HostFolder>"
-        if ($Type -eq "IntuneWin") { Add-Content -LiteralPath $Sandbox_File_Path -Value "            <SandboxFolder>C:\IntuneWin</SandboxFolder>" }
+        if ($Type -eq "IntuneWin") {
+            Add-Content -LiteralPath $Sandbox_File_Path -Value "            <SandboxFolder>C:\IntuneWin</SandboxFolder>"
+            $UsedSandboxFolders += "C:\IntuneWin"
+        }
         Add-Content -LiteralPath $Sandbox_File_Path -Value "            <ReadOnly>$Sandbox_ReadOnlyAccess</ReadOnly>"
         Add-Content -LiteralPath $Sandbox_File_Path -Value "        </MappedFolder>"
     }
     
     # Add any additional mapped folders
     foreach ($MappedFolder in $AdditionalMappedFolders) {
-        Get-ChildItem -LiteralPath $($MappedFolder.HostFolder) -Recurse | Unblock-File
+        $MappedFolder_Host = $MappedFolder.HostFolder
+        $MappedFolder_Sandbox = $MappedFolder.SandboxFolder
+
+        # "The folder must already exist on the host, or the container fails to start"
+        if ( [string]::IsNullOrEmpty($MappedFolder_Host) -or (-not (Test-Path -LiteralPath $MappedFolder_Host)) ) {
+            Write-LogMessage -Message_Type "WARNING" -Message "Not mapping `"$MappedFolder_Host`", it does not exist on the host"
+            continue
+        }
+        if ($UsedSandboxFolders -contains $MappedFolder_Sandbox) {
+            Write-LogMessage -Message_Type "WARNING" -Message "Not mapping `"$MappedFolder_Host`", `"$MappedFolder_Sandbox`" is already in use"
+            continue
+        }
+        $UsedSandboxFolders += $MappedFolder_Sandbox
+
+        # Unblock-File only makes sense where the sandbox may write anyway. On a read only
+        # mapping it would change files on the host and walking e.g. the dotnet folder
+        # recursively costs minutes for nothing
+        if ($MappedFolder.ReadOnly -ne "true") {
+            Get-ChildItem -LiteralPath $MappedFolder_Host -Recurse | Unblock-File
+        }
+
         Add-Content -LiteralPath $Sandbox_File_Path -Value "        <MappedFolder>"
-        Add-Content -LiteralPath $Sandbox_File_Path -Value "            <HostFolder>$($MappedFolder.HostFolder)</HostFolder>"
-        Add-Content -LiteralPath $Sandbox_File_Path -Value "            <SandboxFolder>$($MappedFolder.SandboxFolder)</SandboxFolder>"
+        Add-Content -LiteralPath $Sandbox_File_Path -Value "            <HostFolder>$MappedFolder_Host</HostFolder>"
+        Add-Content -LiteralPath $Sandbox_File_Path -Value "            <SandboxFolder>$MappedFolder_Sandbox</SandboxFolder>"
         Add-Content -LiteralPath $Sandbox_File_Path -Value "            <ReadOnly>$($MappedFolder.ReadOnly)</ReadOnly>"
         Add-Content -LiteralPath $Sandbox_File_Path -Value "        </MappedFolder>"
     }
@@ -167,6 +224,39 @@ function Find-HostNotepadPlusPlus {
     return $null
 }
 
+# Finds the .NET (5+) installation root on the host system
+function Find-HostDotNet {
+    # dotnet.exe lies directly in the dotnet root, which is what has to be mapped
+    $CommonPaths = @(
+        "${env:ProgramFiles}\dotnet",
+        "$env:DOTNET_ROOT"
+    )
+    foreach ($Path in $CommonPaths) {
+        if ( (-not [string]::IsNullOrEmpty($Path)) -and (Test-Path -LiteralPath "$Path\dotnet.exe") ) {
+            return $Path.TrimEnd("\")
+        }
+    }
+
+    # The installer records the root here, this also finds installations on another drive
+    $InstallFolders = @(
+        (Get-ItemProperty -Path "HKLM:\SOFTWARE\dotnet\Setup\InstalledVersions\x64" -ErrorAction SilentlyContinue).InstallLocation
+        (Get-ItemProperty -Path "HKLM:\SOFTWARE\dotnet\Setup\InstalledVersions\arm64" -ErrorAction SilentlyContinue).InstallLocation
+    )
+    foreach ($Install_Folder in $InstallFolders) {
+        if ( (-not [string]::IsNullOrEmpty($Install_Folder)) -and (Test-Path -LiteralPath "$Install_Folder\dotnet.exe") ) {
+            return $Install_Folder.TrimEnd("\")
+        }
+    }
+
+    # PATH, this also covers an extracted (zip) installation that was added to PATH
+    $DotNetInPath = Get-Command "dotnet.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($DotNetInPath) {
+        return (Split-Path -LiteralPath $DotNetInPath.Source -Parent)
+    }
+
+    return $null
+}
+
 function Remove-Leftovers {
     param(
         [Parameter(Mandatory=$true)]
@@ -180,5 +270,6 @@ function Remove-Leftovers {
 Export-ModuleMember -Function @(
     'New-WSB',
     'Find-HostNotepadPlusPlus',
+    'Find-HostDotNet',
     'Remove-Leftovers'
 )

@@ -26,5 +26,6 @@
 	<ContextMenu_CMD>True</ContextMenu_CMD> <!-- Choose to add or not context menu to run CMD in Sandbox. True or False -->
 	<ContextMenu_PDF>True</ContextMenu_PDF> <!-- Choose to add or not context menu to run PDF in Sandbox. True or False -->
 	<WSB_Cleanup>True</WSB_Cleanup> <!-- Choose to cleanup left-over files after sandbox has been closed. True or False -->
+	<HostFolders></HostFolders> <!-- Extra folders of the host that are mounted READ ONLY into the sandbox, semicolon separated, e.g. "C:\Program Files\Git;C:\Program Files\nodejs". Each one shows up as C:\HostTools\<folder name> and is put on PATH by 05-Setup-HostTools.ps1. Only use folders of portable/xcopy style tools - anything that needs services, drivers or COM registration will not work this way. Notepad++ and .NET of the host are mapped automatically. -->
 	<Hide_Powershell>True</Hide_Powershell> <!-- Choose to hide all Powershell/Shell Windows that might be started. True or False -->
 </Configuration>
