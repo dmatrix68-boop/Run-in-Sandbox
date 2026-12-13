@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 2026-12-13 (5)
+### Fixed
+- The installer no longer pauses for minutes after the disk space check: `Test-ForSandbox` asks WMI (`Win32_OptionalFeature`) for the Windows Sandbox feature, which takes about a second. Before, `Get-WindowsOptionalFeature -Online` listed every Windows feature through DISM, which took over two minutes on some systems and then failed anyway. DISM stays as fallback, now only for this one feature and with a hint that it can take a while
+
 ## 2026-12-13 (4)
 ### Added
 - Desktop shortcuts for host tools inside the sandbox, like the .wsb files of wsb-generator create them: `05-Setup-HostTools.ps1` puts a shortcut on the desktop for Notepad++ of the host and for every `HostTools.json` entry with `exe` (working directory is the program folder)
