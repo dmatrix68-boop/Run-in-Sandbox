@@ -4,6 +4,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 2026-12-13 (8)
+### Fixed
+- `version.json` says `2026-12-13` now. It still said `2026-10-09`, so the installer reported "already running the latest version" and an update could be skipped without noticing
+- "REG ADD: Invalid syntax" in `01-Copy-Notepad.ps1` and `05-Setup-HostTools.ps1`: Windows PowerShell 5.1 passes the quoted command line `"...\notepad++.exe" "%1"` wrongly to `reg.exe`, so "Edit with Notepad++" had no command and `ftype` lost the quotes around `%1`. The editor registration now uses the registry API
+- Notepad++ (and .NET) were set up twice when `HostTools.json` lists them too, as the wsb-generator export does: `05-Setup-HostTools.ps1` skips entries for folders it already set up itself
+- The orchestrator ends with `[Environment]::Exit(0)` after a run without problems, so its window also closes when the sandbox was started with `-NoExit`
+
 ## 2026-12-13 (7)
 ### Changed
 - The PowerShell window of the startup scripts (`_orchestrator.ps1`) no longer stays open after every start. When all startup scripts and the command went through, it is hidden while the command runs and closes at the end. When something went wrong (a startup script failed or returned an exit code, the command could not be started or returned an exit code other than 0, 3010 or 1641), the window is shown with a list of the problems and stays open until Enter is pressed
