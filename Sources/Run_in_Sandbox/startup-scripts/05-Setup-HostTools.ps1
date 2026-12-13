@@ -87,15 +87,31 @@ function Register-HostEditor {
         return
     }
 
-    reg add "HKEY_CLASSES_ROOT\*\shell\Edit with $EditorName" /f | Out-Null
-    reg add "HKEY_CLASSES_ROOT\*\shell\Edit with $EditorName" /v "Icon" /t REG_SZ /d "$EditorPath,0" /f | Out-Null
-    reg add "HKEY_CLASSES_ROOT\*\shell\Edit with $EditorName\command" /ve /d "`"$EditorPath`" `"%1`"" /f | Out-Null
+    # Written through the registry API and not through reg.exe/ftype: Windows PowerShell 5.1
+    # passes arguments with embedded quotes ("C:\...\notepad++.exe" "%1") wrongly to native
+    # programs, reg.exe then failed with "Invalid syntax" and ftype lost the quotes around %1
+    $command = '"' + $EditorPath + '" "%1"'
+    $classes = [Microsoft.Win32.Registry]::ClassesRoot
+    try {
+        # "Edit with <editor>" for every file type
+        $key = $classes.CreateSubKey("*\shell\Edit with $EditorName")
+        $key.SetValue("Icon", "$EditorPath,0")
+        $key.CreateSubKey("command").SetValue("", $command)
 
-    cmd /c assoc .txt=txtfile | Out-Null
-    If ( -not (Test-Path 'HKLM:\SOFTWARE\Classes\txtfile\shell\open\command') ) {
-        New-Item -Path 'HKLM:\SOFTWARE\Classes\txtfile\shell\open\command' -Force | Out-Null
+        # "Open <editor>" on the background of a folder
+        $key = $classes.CreateSubKey("Directory\Background\shell\$EditorName")
+        $key.SetValue("", "Open $EditorName")
+        $key.SetValue("Icon", "$EditorPath,0")
+        $key.CreateSubKey("command").SetValue("", '"' + $EditorPath + '"')
+
+        # Default program for .txt
+        $classes.CreateSubKey(".txt").SetValue("", "txtfile")
+        $classes.CreateSubKey("txtfile\shell\open\command").SetValue("", $command)
+        $classes.CreateSubKey("txtfile\DefaultIcon").SetValue("", "$EditorPath,0")
+    } catch {
+        Write-Warning "[Setup-HostTools] $EditorName could not be registered as editor: $($_.Exception.Message)"
+        return
     }
-    cmd /c ftype txtfile=`"$EditorPath`" "%1" | Out-Null
     Write-Host "[Setup-HostTools] $EditorName registered as editor for .txt."
 }
 
@@ -133,14 +149,21 @@ function New-DesktopShortcut {
     }
 }
 
+# Folders this script already set up on its own. A HostTools.json entry for the same folder -
+# wsb-generator exports Notepad++ and .NET too - is skipped, otherwise Notepad++ was
+# registered and got its desktop shortcut twice
+$handledFolders = @()
+
 # 0) Notepad++ from the host - 01-Copy-Notepad.ps1 already registered it as editor
 $notepadPlusPlusPath = "C:\Program Files\Notepad++\notepad++.exe"
 if (Test-Path -LiteralPath $notepadPlusPlusPath) {
     New-DesktopShortcut -Name "Notepad++" -TargetPath $notepadPlusPlusPath
+    $handledFolders += Split-Path -Path $notepadPlusPlusPath -Parent
 }
 
 # 1) .NET from the host
 if (Test-Path -LiteralPath "$dotnetRoot\dotnet.exe") {
+    $handledFolders += $dotnetRoot
     # "Set the DOTNET_ROOT environment variable to the extracted folder's location"
     # and "Ensure DOTNET_ROOT is in PATH" - documented requirements for a .NET installation
     # that was not put in place by its installer
@@ -207,6 +230,10 @@ if (Test-Path -LiteralPath $hostToolsFile) {
         $toolName = if ($tool.name) { "$($tool.name)" } else { Split-Path -Path $sandboxPath -Leaf }
 
         if ( [string]::IsNullOrWhiteSpace($sandboxPath) ) { continue }
+        if ($handledFolders -contains $sandboxPath) {
+            Write-Host "[Setup-HostTools] $toolName : $sandboxPath is already set up, skipping."
+            continue
+        }
         if (-not (Test-Path -LiteralPath $sandboxPath)) {
             Write-Warning "[Setup-HostTools] $toolName : $sandboxPath was not mapped, skipping."
             continue

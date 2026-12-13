@@ -204,6 +204,11 @@ if (`$Problems.Count -gt 0) {
         Write-Host "Press Enter to close this window." -ForegroundColor Yellow
         [void](Read-Host)
     }
+} elseif (-not `$ShowErrors) {
+    # [Environment]::Exit ends the process even if the window was started with -NoExit, e.g. by
+    # a .wsb that an older version created; a plain exit would leave the prompt open
+    Write-Host "[Orchestrator] Done, closing this window."
+    [Environment]::Exit(0)
 }
 exit
 "@

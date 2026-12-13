@@ -19,22 +19,32 @@ function Register-Editor {
         [Parameter(Mandatory=$true)] [string]$EditorName
     )
 
-    # "Edit with <editor>" for every file type
-    reg add "HKEY_CLASSES_ROOT\*\shell\Edit with $EditorName" /f
-    reg add "HKEY_CLASSES_ROOT\*\shell\Edit with $EditorName" /v "Icon" /t REG_SZ /d "$EditorPath,0" /f
-    reg add "HKEY_CLASSES_ROOT\*\shell\Edit with $EditorName\command" /ve /d "`"$EditorPath`" `"%1`"" /f
+    # Written through the registry API and not through reg.exe/ftype: Windows PowerShell 5.1
+    # passes arguments with embedded quotes ("C:\...\notepad++.exe" "%1") wrongly to native
+    # programs, reg.exe then failed with "Invalid syntax" and ftype lost the quotes around %1
+    $command = '"' + $EditorPath + '" "%1"'
+    $classes = [Microsoft.Win32.Registry]::ClassesRoot
+    try {
+        # "Edit with <editor>" for every file type
+        $key = $classes.CreateSubKey("*\shell\Edit with $EditorName")
+        $key.SetValue("Icon", "$EditorPath,0")
+        $key.CreateSubKey("command").SetValue("", $command)
 
-    # "Open <editor>" on the background of a folder
-    reg add "HKEY_CLASSES_ROOT\Directory\Background\shell\$EditorName" /ve /d "Open $EditorName" /f
-    reg add "HKEY_CLASSES_ROOT\Directory\Background\shell\$EditorName" /v "Icon" /t REG_SZ /d "$EditorPath,0" /f
-    reg add "HKEY_CLASSES_ROOT\Directory\Background\shell\$EditorName\command" /ve /d "`"$EditorPath`"" /f
+        # "Open <editor>" on the background of a folder
+        $key = $classes.CreateSubKey("Directory\Background\shell\$EditorName")
+        $key.SetValue("", "Open $EditorName")
+        $key.SetValue("Icon", "$EditorPath,0")
+        $key.CreateSubKey("command").SetValue("", '"' + $EditorPath + '"')
 
-    # Make it the default for .txt
-    cmd /c assoc .txt=txtfile
-    If ( -not (Test-Path 'HKLM:\SOFTWARE\Classes\txtfile\shell\open\command') ) {
-        New-Item -Path 'HKLM:\SOFTWARE\Classes\txtfile\shell\open\command' -Force | Out-Null
+        # Default program for .txt
+        $classes.CreateSubKey(".txt").SetValue("", "txtfile")
+        $classes.CreateSubKey("txtfile\shell\open\command").SetValue("", $command)
+        $classes.CreateSubKey("txtfile\DefaultIcon").SetValue("", "$EditorPath,0")
+    } catch {
+        Write-Warning "[Copy-Notepad] $EditorName could not be registered as editor: $($_.Exception.Message)"
+        return
     }
-    cmd /c ftype txtfile=`"$EditorPath`" "%1"
+    Write-Host "[Copy-Notepad] $EditorName registered as editor."
 }
 
 # 1) Notepad++ mapped by the host - nothing to copy, it can be used right away
