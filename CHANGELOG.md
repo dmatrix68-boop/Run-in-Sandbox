@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 2026-12-13 (3)
+### Changed
+- This fork installs and updates from itself now: `$DefaultRepoOwner` in `Install_Run-in-Sandbox.ps1` and the fallback in `Environment.psm1` point to `dmatrix68-boop`, and the install commands in the README use that repository. Without this, the one-liner downloaded the installer from this fork but then pulled every module from the upstream repository, because a script started via `irm | iex` cannot tell where it came from
+- `Environment.psm1` keeps the default owner/name in `$Global:Default_Repo_Owner`/`$Global:Default_Repo_Name` instead of repeating the literal in the elevation check
+- The README states that this is a fork of Joly0/Run-in-Sandbox and documents `-RepoOwner Joly0` as the way back to the upstream project
+
 ## 2026-12-13
 ### Added
 - GitHub Actions workflow that parses every PowerShell file and runs PSScriptAnalyzer on every push. Both checks live in `.github/scripts/` and can be run locally the same way; `PSScriptAnalyzerSettings.psd1` defines which rules fail the build and is picked up by editors as well

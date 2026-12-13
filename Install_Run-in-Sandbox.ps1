@@ -20,7 +20,7 @@
 
 .PARAMETER RepoOwner
     GitHub owner of the repository to install from (e.g. a fork). Defaults to
-    'Joly0' for new installations or the owner stored in version.json for updates.
+    'dmatrix68-boop' for new installations or the owner stored in version.json for updates.
 
 .PARAMETER RepoName
     GitHub repository name to install from. Defaults to 'Run-in-Sandbox' for new
@@ -32,7 +32,7 @@
     that answered the UAC prompt). Set automatically by Invoke-AsAdmin.
 
 .EXAMPLE
-    irm https://raw.githubusercontent.com/Joly0/Run-in-Sandbox/master/Install_Run-in-Sandbox.ps1 | iex
+    irm https://raw.githubusercontent.com/dmatrix68-boop/Run-in-Sandbox/master/Install_Run-in-Sandbox.ps1 | iex
 
 .EXAMPLE
     .\Install_Run-in-Sandbox.ps1 -Branch dev -DeepClean
@@ -75,7 +75,7 @@ if ($VerbosePreference -eq 'Continue') {
 # ======================================================================================
 # Configuration
 # ======================================================================================
-$DefaultRepoOwner = "Joly0"
+$DefaultRepoOwner = "dmatrix68-boop"
 $DefaultRepoName = "Run-in-Sandbox"
 
 # Globals
@@ -83,7 +83,7 @@ $Run_in_Sandbox_Folder = "$env:ProgramData\Run_in_Sandbox"
 $IsInstalled = Test-Path $Run_in_Sandbox_Folder
 
 # Without -Branch/-RepoOwner/-RepoName, updates stay on the installed branch and
-# repository (version.json), new installs use master of Joly0/Run-in-Sandbox.
+# repository (version.json), new installs use master of dmatrix68-boop/Run-in-Sandbox.
 # Resolved here already because the modules below are downloaded from there.
 $InstalledVersionData = $null
 $InstalledVersionJson = Join-Path $Run_in_Sandbox_Folder "version.json"
@@ -101,7 +101,7 @@ if (-not $RepoOwner) {
 if (-not $RepoName) {
     $RepoName = if ($InstalledVersionData.repoName) { $InstalledVersionData.repoName } else { $DefaultRepoName }
 }
-# Read by the modules (Environment.psm1 falls back to Joly0/Run-in-Sandbox)
+# Read by the modules (Environment.psm1 falls back to dmatrix68-boop/Run-in-Sandbox)
 $Global:Repo_Owner = $RepoOwner
 $Global:Repo_Name = $RepoName
 Write-Verbose "Repository: $RepoOwner/$RepoName"
